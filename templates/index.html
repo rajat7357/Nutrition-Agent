@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NutriBot — AI Nutrition Agent | IBM Watsonx.ai</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css" />
+  <style>
+    /* ── CSS Variables / Themes ─────────────────────────────────────── */
+    :root {
+      --bg:          #f0f4f8;
+      --surface:     #ffffff;
+      --surface2:    #f7fafc;
+      --border:      #e2e8f0;
+      --text:        #1a202c;
+      --text-muted:  #718096;
+      --primary:     #2d7dd2;
+      --primary-dk:  #1e5fa8;
+      --secondary:   #38b2ac;
+      --accent:      #e07b39;
+      --success:     #38a169;
+      --warning:     #d69e2e;
+      --danger:      #e53e3e;
+      --radius:      14px;
+      --shadow:      0 4px 24px rgba(0,0,0,0.08);
+      --shadow-sm:   0 2px 8px rgba(0,0,0,0.06);
+      --transition:  all 0.25s cubic-bezier(.4,0,.2,1);
+      --user-bubble: #2d7dd2;
+      --bot-bubble:  #edf2ff;
+      --bot-text:    #1a202c;
+      --sidebar-w:   260px;
+    }
+    [data-theme="dark"] {
+      --bg:          #0f1117;
+      --surface:     #1a1d27;
+      --surface2:    #22263a;
+      --border:      #2d3150;
+      --text:        #e8ecf4;
+      --text-muted:  #8892b0;
+      --primary:     #4f9cf9;
+      --primary-dk:  #2d7dd2;
+      --secondary:   #4dd0c9;
+      --accent:      #f09a54;
+      --success:     #48bb78;
+      --warning:     #f6c23e;
+      --danger:      #fc8181;
+      --shadow:      0 4px 24px rgba(0,0,0,0.4);
+      --shadow-sm:   0 2px 8px rgba(0,0,0,0.3);
+      --user-bubble: #4f9cf9;
+      --bot-bubble:  #22263a;
+      --bot-text:    #e8ecf4;
+    }
+
+    /* ── Base ───────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      transition: background 0.3s, color 0.3s;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+    /* ── Sidebar ────────────────────────────────────────────────────── */
+    .sidebar {
+      position: fixed; left: 0; top: 0; bottom: 0;
+      width: var(--sidebar-w);
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      z-index: 100;
+      transition: var(--transition);
+      box-shadow: var(--shadow-sm);
+    }
+    .sidebar-logo {
+      padding: 22px 20px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sidebar-logo .logo-text {
+      font-family: 'Poppins', sans-serif;
+      font-size: 1.35rem; font-weight: 700;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .sidebar-logo .logo-sub {
+      font-size: 0.7rem; color: var(--text-muted);
+      letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .sidebar-logo .ibm-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 0.65rem; background: #1f70c1;
+      color: #fff; border-radius: 4px; padding: 1px 6px;
+      margin-top: 4px;
+    }
+    .nav-links { padding: 12px 0; flex: 1; overflow-y: auto; }
+    .nav-link-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 11px 20px;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-radius: 0;
+      transition: var(--transition);
+      font-size: 0.88rem; font-weight: 500;
+      border-left: 3px solid transparent;
+      position: relative;
+    }
+    .nav-link-item:hover {
+      background: var(--surface2);
+      color: var(--primary);
+    }
+    .nav-link-item.active {
+      background: linear-gradient(90deg, rgba(45,125,210,0.12), transparent);
+      color: var(--primary);
+      border-left-color: var(--primary);
+    }
+    .nav-link-item i { font-size: 1.1rem; width: 20px; text-align: center; }
+    .nav-section-label {
+      font-size: 0.65rem; font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.08em;
+      padding: 16px 20px 6px;
+    }
+    .sidebar-footer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+    }
+    .theme-toggle {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 0.82rem; color: var(--text-muted);
+    }
+    .toggle-switch {
+      position: relative; width: 38px; height: 20px;
+      cursor: pointer;
+    }
+    .toggle-switch input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider {
+      position: absolute; inset: 0;
+      background: var(--border); border-radius: 20px;
+      transition: var(--transition);
+    }
+    .toggle-slider::before {
+      content: '';
+      position: absolute; height: 14px; width: 14px;
+      left: 3px; bottom: 3px;
+      background: white; border-radius: 50%;
+      transition: var(--transition);
+    }
+    input:checked + .toggle-slider { background: var(--primary); }
+    input:checked + .toggle-slider::before { transform: translateX(18px); }
+
+    /* ── Main Content ───────────────────────────────────────────────── */
+    .main-wrap {
+      margin-left: var(--sidebar-w);
+      flex: 1; display: flex; flex-direction: column;
+      min-height: 100vh;
+    }
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      height: 62px;
+      display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 99;
+      box-shadow: var(--shadow-sm);
+    }
+    .topbar-title {
+      font-size: 1.1rem; font-weight: 600;
+    }
+    .topbar-actions { display: flex; align-items: center; gap: 10px; }
+    .topbar-btn {
+      background: none; border: 1px solid var(--border);
+      color: var(--text); border-radius: 8px;
+      padding: 5px 12px; font-size: 0.82rem;
+      cursor: pointer; transition: var(--transition);
+      display: flex; align-items: center; gap: 5px;
+    }
+    .topbar-btn:hover { background: var(--surface2); border-color: var(--primary); color: var(--primary); }
+    .hamburger {
+      display: none; background: none; border: none;
+      color: var(--text); font-size: 1.3rem; cursor: pointer;
+    }
+
+    /* ── Panels ─────────────────────────────────────────────────────── */
+    .panel { display: none; flex: 1; }
+    .panel.active { display: flex; flex-direction: column; }
+
+    /* ── Dashboard Panel ─────────────────────────────────────────────── */
+    #panel-dashboard {
+      padding: 24px;
+      gap: 20px;
+      overflow-y: auto;
+    }
+    .welcome-banner {
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      border-radius: var(--radius);
+      padding: 28px 32px;
+      color: white;
+      position: relative; overflow: hidden;
+    }
+    .welcome-banner::after {
+      content: '🥗';
+      position: absolute; right: 30px; top: 50%;
+      transform: translateY(-50%);
+      font-size: 5rem; opacity: 0.18;
+    }
+    .welcome-banner h2 { font-family: 'Poppins', sans-serif; font-size: 1.5rem; }
+    .welcome-banner p { opacity: 0.88; font-size: 0.9rem; margin-top: 6px; }
+
+    .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      transition: var(--transition);
+    }
+    .stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+    .stat-card .stat-icon {
+      width: 42px; height: 42px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem; margin-bottom: 12px;
+    }
+    .stat-card .stat-value { font-size: 1.6rem; font-weight: 700; line-height: 1; }
+    .stat-card .stat-label { font-size: 0.78rem; color: var(--text-muted); margin-top: 4px; }
+    .icon-blue  { background: rgba(45,125,210,0.12); color: var(--primary); }
+    .icon-green { background: rgba(56,178,160,0.12); color: var(--secondary); }
+    .icon-orange{ background: rgba(224,123,57,0.12); color: var(--accent); }
+    .icon-purple{ background: rgba(127,86,217,0.12); color: #7f56d9; }
+
+    .tips-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .tips-card h5 {
+      font-size: 0.92rem; font-weight: 600;
+      margin-bottom: 14px;
+      display: flex; align-items: center; gap: 7px;
+    }
+    .tip-item {
+      padding: 9px 12px;
+      background: var(--surface2);
+      border-radius: 8px;
+      font-size: 0.83rem;
+      margin-bottom: 7px;
+      border-left: 3px solid var(--primary);
+      animation: fadeSlideIn 0.4s ease both;
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateX(-12px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    /* ── Chat Panel ──────────────────────────────────────────────────── */
+    #panel-chat {
+      display: none; flex-direction: column;
+      height: calc(100vh - 62px);
+    }
+    #panel-chat.active { display: flex; }
+    .chat-area {
+      flex: 1; overflow-y: auto;
+      padding: 20px 24px;
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .msg-row { display: flex; gap: 10px; animation: msgIn 0.3s ease; }
+    @keyframes msgIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .msg-row.user { flex-direction: row-reverse; }
+    .avatar {
+      width: 36px; height: 36px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.85rem; font-weight: 600;
+      flex-shrink: 0;
+    }
+    .avatar.bot { background: linear-gradient(135deg, var(--primary), var(--secondary)); color: white; }
+    .avatar.user { background: var(--accent); color: white; }
+    .bubble {
+      max-width: 72%; padding: 12px 16px;
+      border-radius: 16px; font-size: 0.88rem;
+      line-height: 1.65; position: relative;
+    }
+    .bubble.bot {
+      background: var(--bot-bubble); color: var(--bot-text);
+      border-bottom-left-radius: 4px;
+    }
+    .bubble.user {
+      background: var(--user-bubble); color: white;
+      border-bottom-right-radius: 4px;
+    }
+    .bubble pre, .bubble code {
+      white-space: pre-wrap; word-break: break-word;
+      font-family: 'Inter', monospace; font-size: 0.83rem;
+    }
+    .bubble ul, .bubble ol { padding-left: 1.2em; margin-top: 6px; }
+    .bubble li { margin-bottom: 3px; }
+    .msg-time {
+      font-size: 0.68rem; color: var(--text-muted);
+      margin-top: 4px; text-align: right;
+    }
+    .msg-row.user .msg-time { text-align: left; }
+    .typing-indicator {
+      display: none; align-items: center; gap: 5px;
+      padding: 10px 14px;
+      background: var(--bot-bubble);
+      border-radius: 14px; border-bottom-left-radius: 4px;
+      width: fit-content;
+    }
+    .typing-indicator.visible { display: flex; }
+    .dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--text-muted);
+      animation: bounce 1.3s infinite;
+    }
+    .dot:nth-child(2) { animation-delay: 0.15s; }
+    .dot:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes bounce {
+      0%,60%,100% { transform: translateY(0); }
+      30%          { transform: translateY(-6px); }
+    }
+    .chat-input-bar {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .quick-chips {
+      display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px;
+    }
+    .chip {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 5px 12px;
+      font-size: 0.75rem; cursor: pointer;
+      transition: var(--transition); color: var(--text-muted);
+    }
+    .chip:hover { background: var(--primary); color: white; border-color: var(--primary); }
+    .input-row { display: flex; gap: 10px; }
+    .chat-input {
+      flex: 1; background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 14px;
+      color: var(--text); font-size: 0.9rem;
+      resize: none; outline: none; min-height: 44px; max-height: 120px;
+      font-family: 'Inter', sans-serif;
+      transition: border-color 0.2s;
+    }
+    .chat-input:focus { border-color: var(--primary); }
+    .chat-input::placeholder { color: var(--text-muted); }
+    .send-btn {
+      width: 44px; height: 44px; border-radius: 10px;
+      background: var(--primary); color: white;
+      border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem; transition: var(--transition);
+      flex-shrink: 0;
+    }
+    .send-btn:hover { background: var(--primary-dk); transform: scale(1.05); }
+    .send-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    /* ── BMI Panel ───────────────────────────────────────────────────── */
+    #panel-bmi {
+      padding: 24px;
+      overflow-y: auto;
+    }
+    .calc-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      box-shadow: var(--shadow-sm);
+      max-width: 680px;
+    }
+    .form-label { font-size: 0.83rem; font-weight: 500; color: var(--text-muted); margin-bottom: 5px; }
+    .form-control, .form-select {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 0.88rem;
+      transition: border-color 0.2s;
+    }
+    .form-control:focus, .form-select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(45,125,210,0.15);
+      background: var(--surface2);
+      color: var(--text);
+    }
+    .bmi-result-box {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px; margin-top: 20px;
+      display: none;
+    }
+    .bmi-result-box.visible { display: block; }
+    .bmi-number { font-size: 3.5rem; font-weight: 700; line-height: 1; }
+    .bmi-bar-track {
+      height: 14px; border-radius: 99px;
+      background: linear-gradient(90deg, #3b82f6 0%, #22c55e 25%, #f59e0b 60%, #ef4444 100%);
+      margin: 14px 0 6px; position: relative;
+    }
+    .bmi-needle {
+      position: absolute; top: -4px;
+      width: 6px; height: 22px;
+      background: var(--text); border-radius: 3px;
+      transform: translateX(-50%);
+      transition: left 0.6s cubic-bezier(.4,0,.2,1);
+    }
+    .tdee-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
+    .tdee-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px;
+      text-align: center;
+    }
+    .tdee-item .val { font-size: 1.4rem; font-weight: 700; color: var(--primary); }
+    .tdee-item .lbl { font-size: 0.72rem; color: var(--text-muted); margin-top: 2px; }
+
+    /* ── Meal Plan Panel ─────────────────────────────────────────────── */
+    #panel-meals {
+      padding: 24px;
+      overflow-y: auto;
+    }
+    .meal-form-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px; margin-bottom: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .meal-result-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow-sm);
+      display: none;
+    }
+    .meal-result-card.visible { display: block; }
+    .meal-plan-output {
+      white-space: pre-wrap;
+      font-size: 0.87rem; line-height: 1.7;
+      color: var(--text);
+      max-height: 600px; overflow-y: auto;
+      padding: 16px;
+      background: var(--surface2);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    /* ── Family Panel ────────────────────────────────────────────────── */
+    #panel-family {
+      padding: 24px;
+      overflow-y: auto;
+    }
+    .family-member-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px; margin-bottom: 12px;
+      box-shadow: var(--shadow-sm);
+      position: relative;
+      animation: fadeSlideIn 0.3s ease;
+    }
+    .member-delete {
+      position: absolute; top: 12px; right: 12px;
+      background: none; border: none;
+      color: var(--danger); cursor: pointer;
+      font-size: 1rem; padding: 2px 6px;
+      border-radius: 6px; transition: var(--transition);
+    }
+    .member-delete:hover { background: rgba(229,62,62,0.1); }
+    .family-result {
+      background: var(--surface2);
+      border-radius: 10px; border: 1px solid var(--border);
+      padding: 16px; white-space: pre-wrap;
+      font-size: 0.87rem; line-height: 1.7;
+      max-height: 600px; overflow-y: auto; display: none;
+    }
+    .family-result.visible { display: block; }
+
+    /* ── Analyze Panel ───────────────────────────────────────────────── */
+    #panel-analyze {
+      padding: 24px;
+      overflow-y: auto;
+    }
+
+    /* ── Buttons ─────────────────────────────────────────────────────── */
+    .btn-primary-custom {
+      background: var(--primary);
+      color: white; border: none;
+      border-radius: 9px; padding: 10px 22px;
+      font-size: 0.88rem; font-weight: 500;
+      cursor: pointer; transition: var(--transition);
+      display: inline-flex; align-items: center; gap: 7px;
+    }
+    .btn-primary-custom:hover { background: var(--primary-dk); transform: translateY(-1px); }
+    .btn-primary-custom:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+    .btn-outline-custom {
+      background: transparent;
+      color: var(--primary);
+      border: 1px solid var(--primary);
+      border-radius: 9px; padding: 9px 20px;
+      font-size: 0.88rem; font-weight: 500;
+      cursor: pointer; transition: var(--transition);
+      display: inline-flex; align-items: center; gap: 7px;
+    }
+    .btn-outline-custom:hover { background: var(--primary); color: white; }
+
+    /* ── Section headings ────────────────────────────────────────────── */
+    .section-heading {
+      font-family: 'Poppins', sans-serif;
+      font-size: 1.15rem; font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .section-sub { font-size: 0.82rem; color: var(--text-muted); margin-bottom: 20px; }
+
+    /* ── Spinner ─────────────────────────────────────────────────────── */
+    .spinner {
+      width: 20px; height: 20px;
+      border: 3px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+    .spinner.visible { display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Mobile ──────────────────────────────────────────────────────── */
+    .sidebar-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.4); z-index: 99;
+    }
+    @media (max-width: 768px) {
+      .sidebar {
+        transform: translateX(-100%);
+        transition: transform 0.3s ease;
+        z-index: 101;
+      }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar-overlay.visible { display: block; }
+      .main-wrap { margin-left: 0; }
+      .hamburger { display: flex; align-items: center; }
+      .stats-row { grid-template-columns: repeat(2, 1fr); }
+      .tdee-grid  { grid-template-columns: repeat(2, 1fr); }
+      #panel-dashboard,
+      #panel-bmi,
+      #panel-meals,
+      #panel-family,
+      #panel-analyze { padding: 14px; }
+      .welcome-banner { padding: 20px; }
+      .welcome-banner::after { display: none; }
+      .bubble { max-width: 88%; }
+    }
+    @media (max-width: 480px) {
+      .stats-row  { grid-template-columns: 1fr 1fr; }
+      .tdee-grid  { grid-template-columns: 1fr; }
+    }
+
+    /* ── Toast ───────────────────────────────────────────────────────── */
+    .toast-container {
+      position: fixed; bottom: 20px; right: 20px; z-index: 999;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .toast-msg {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: 10px;
+      padding: 11px 16px;
+      font-size: 0.84rem;
+      box-shadow: var(--shadow);
+      animation: toastIn 0.3s ease;
+      max-width: 280px;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateX(20px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    /* ── Loading bar ─────────────────────────────────────────────────── */
+    .loading-bar {
+      position: fixed; top: 0; left: 0; right: 0;
+      height: 3px; background: transparent; z-index: 999;
+    }
+    .loading-bar::after {
+      content: '';
+      display: block; height: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      width: 0;
+      transition: width 0.4s ease;
+    }
+    .loading-bar.loading::after {
+      animation: loadProg 1.5s ease infinite;
+    }
+    @keyframes loadProg {
+      0%   { width: 0;    margin-left: 0; }
+      50%  { width: 70%;  margin-left: 0; }
+      100% { width: 0;    margin-left: 100%; }
+    }
+  </style>
+</head>
+<body>
+<!-- Loading bar -->
+<div class="loading-bar" id="loadingBar"></div>
+<!-- Sidebar overlay -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+<!-- ── Sidebar ─────────────────────────────────────────────────────────── -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-text">🥦 NutriBot</div>
+    <div class="logo-sub">AI Nutrition Agent</div>
+    <div class="ibm-badge"><i class="bi bi-cpu"></i> IBM Watsonx.ai</div>
+  </div>
+
+  <div class="nav-links">
+    <div class="nav-section-label">Main</div>
+    <div class="nav-link-item active" data-panel="dashboard">
+      <i class="bi bi-grid-1x2"></i> Dashboard
+    </div>
+    <div class="nav-link-item" data-panel="chat">
+      <i class="bi bi-chat-dots"></i> AI Chat
+    </div>
+    <div class="nav-section-label">Tools</div>
+    <div class="nav-link-item" data-panel="bmi">
+      <i class="bi bi-calculator"></i> BMI & TDEE
+    </div>
+    <div class="nav-link-item" data-panel="meals">
+      <i class="bi bi-calendar3"></i> Meal Planner
+    </div>
+    <div class="nav-link-item" data-panel="analyze">
+      <i class="bi bi-search"></i> Meal Analyzer
+    </div>
+    <div class="nav-section-label">Family</div>
+    <div class="nav-link-item" data-panel="family">
+      <i class="bi bi-people"></i> Family Profiles
+    </div>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="theme-toggle">
+      <span><i class="bi bi-moon-stars"></i> Dark Mode</span>
+      <label class="toggle-switch">
+        <input type="checkbox" id="themeToggle" onchange="toggleTheme()" />
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+    <div style="margin-top:10px; font-size:0.7rem; color:var(--text-muted); text-align:center;">
+      Powered by Granite · IBM Watsonx.ai
+    </div>
+  </div>
+</nav>
+
+<!-- ── Main Wrapper ────────────────────────────────────────────────────── -->
+<div class="main-wrap">
+  <!-- Topbar -->
+  <header class="topbar">
+    <div style="display:flex;align-items:center;gap:12px">
+      <button class="hamburger" onclick="openSidebar()"><i class="bi bi-list"></i></button>
+      <span class="topbar-title" id="topbarTitle">Dashboard</span>
+    </div>
+    <div class="topbar-actions">
+      <button class="topbar-btn" onclick="showPanel('chat')">
+        <i class="bi bi-chat-dots"></i> Ask NutriBot
+      </button>
+      <button class="topbar-btn" onclick="clearChat()">
+        <i class="bi bi-arrow-counterclockwise"></i> Reset Chat
+      </button>
+    </div>
+  </header>
+
+  <!-- ── Panel: Dashboard ────────────────────────────────────────────── -->
+  <div class="panel active flex-column" id="panel-dashboard">
+    <div class="welcome-banner">
+      <h2>Welcome to NutriBot 👋</h2>
+      <p>Your AI-powered nutrition companion — personalised plans, calorie analysis, and healthy living guidance powered by IBM Watsonx.ai Granite models.</p>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-icon icon-blue"><i class="bi bi-cpu"></i></div>
+        <div class="stat-value" style="color:var(--primary)">Granite</div>
+        <div class="stat-label">IBM Watsonx Model</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon icon-green"><i class="bi bi-lightning"></i></div>
+        <div class="stat-value" style="color:var(--secondary)" id="statMsgs">0</div>
+        <div class="stat-label">Messages Sent</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon icon-orange"><i class="bi bi-people"></i></div>
+        <div class="stat-value" style="color:var(--accent)" id="statFamily">0</div>
+        <div class="stat-label">Family Members</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon icon-purple"><i class="bi bi-calendar-check"></i></div>
+        <div class="stat-value" style="color:#7f56d9" id="statPlans">0</div>
+        <div class="stat-label">Plans Generated</div>
+      </div>
+    </div>
+
+    <!-- Quick actions -->
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+      <div class="stat-card" style="cursor:pointer;border-left:4px solid var(--primary)" onclick="showPanel('chat')">
+        <div style="font-size:1.8rem;margin-bottom:8px">💬</div>
+        <div style="font-weight:600;font-size:0.9rem">Chat with NutriBot</div>
+        <div style="font-size:0.78rem;color:var(--text-muted);margin-top:4px">Ask any nutrition question</div>
+      </div>
+      <div class="stat-card" style="cursor:pointer;border-left:4px solid var(--secondary)" onclick="showPanel('meals')">
+        <div style="font-size:1.8rem;margin-bottom:8px">🍽️</div>
+        <div style="font-weight:600;font-size:0.9rem">Generate Meal Plan</div>
+        <div style="font-size:0.78rem;color:var(--text-muted);margin-top:4px">Custom calorie targets</div>
+      </div>
+      <div class="stat-card" style="cursor:pointer;border-left:4px solid var(--accent)" onclick="showPanel('bmi')">
+        <div style="font-size:1.8rem;margin-bottom:8px">⚖️</div>
+        <div style="font-weight:600;font-size:0.9rem">Calculate BMI</div>
+        <div style="font-size:0.78rem;color:var(--text-muted);margin-top:4px">BMI + calorie needs</div>
+      </div>
+    </div>
+
+    <div class="tips-card">
+      <h5><i class="bi bi-lightbulb" style="color:var(--warning)"></i> Daily Nutrition Tips</h5>
+      <div id="tipsList">Loading tips…</div>
+    </div>
+  </div>
+
+  <!-- ── Panel: Chat ─────────────────────────────────────────────────── -->
+  <div class="panel" id="panel-chat">
+    <div class="chat-area" id="chatArea">
+      <!-- welcome bot message -->
+      <div class="msg-row">
+        <div class="avatar bot">🥗</div>
+        <div>
+          <div class="bubble bot">
+            <strong>Namaste! 🙏 I'm NutriBot, your AI nutrition expert powered by IBM Watsonx.ai Granite.</strong><br><br>
+            I can help you with:<br>
+            • 🍽️ Personalised meal plans<br>
+            • 🔥 Calorie &amp; macro analysis<br>
+            • ⚖️ BMI interpretation<br>
+            • 👨‍👩‍👧‍👦 Family diet recommendations<br>
+            • 🥘 Indian &amp; global recipe suggestions<br><br>
+            What would you like to know today?
+          </div>
+          <div class="msg-time">Just now</div>
+        </div>
+      </div>
+      <!-- Typing indicator -->
+      <div class="msg-row" id="typingRow" style="display:none">
+        <div class="avatar bot">🥗</div>
+        <div class="typing-indicator visible"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+      </div>
+    </div>
+
+    <div class="chat-input-bar">
+      <div class="quick-chips" id="quickChips">
+        <span class="chip" onclick="sendChip(this)">What should I eat for breakfast?</span>
+        <span class="chip" onclick="sendChip(this)">Give me a 1500 kcal meal plan</span>
+        <span class="chip" onclick="sendChip(this)">Healthy Indian dinner ideas</span>
+        <span class="chip" onclick="sendChip(this)">Protein-rich vegetarian foods</span>
+        <span class="chip" onclick="sendChip(this)">How to lose 5 kg healthily?</span>
+        <span class="chip" onclick="sendChip(this)">Pre-workout meal suggestions</span>
+      </div>
+      <div class="input-row">
+        <textarea class="chat-input" id="chatInput" rows="1" placeholder="Ask NutriBot anything about nutrition…" onkeydown="handleEnter(event)" oninput="autoResize(this)"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+          <i class="bi bi-send-fill"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Panel: BMI ──────────────────────────────────────────────────── -->
+  <div class="panel" id="panel-bmi">
+    <div class="section-heading">BMI &amp; Calorie Calculator</div>
+    <div class="section-sub">Calculate your Body Mass Index and daily calorie needs (TDEE)</div>
+
+    <div class="calc-card">
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label">Weight (kg)</label>
+          <input type="number" class="form-control" id="bmiWeight" placeholder="e.g. 70" min="20" max="300" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Height (cm)</label>
+          <input type="number" class="form-control" id="bmiHeight" placeholder="e.g. 170" min="50" max="250" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Age</label>
+          <input type="number" class="form-control" id="bmiAge" placeholder="e.g. 30" min="5" max="100" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Gender</label>
+          <select class="form-select" id="bmiGender">
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Activity Level</label>
+          <select class="form-select" id="bmiActivity">
+            <option value="sedentary">Sedentary (desk job)</option>
+            <option value="light">Lightly active</option>
+            <option value="moderate" selected>Moderately active</option>
+            <option value="active">Very active</option>
+            <option value="very_active">Athlete</option>
+          </select>
+        </div>
+        <div class="col-12">
+          <button class="btn-primary-custom" onclick="calculateBMI()">
+            <i class="bi bi-calculator"></i> Calculate
+            <span class="spinner" id="bmiSpinner"></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="bmi-result-box" id="bmiResult">
+        <div style="display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap">
+          <div>
+            <div style="font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.07em">Your BMI</div>
+            <div class="bmi-number" id="bmiVal">—</div>
+          </div>
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 16px">
+            <div id="bmiCat" style="font-weight:600;font-size:1rem">—</div>
+            <div style="font-size:0.72rem;color:var(--text-muted)">Category</div>
+          </div>
+        </div>
+        <div class="bmi-bar-track">
+          <div class="bmi-needle" id="bmiNeedle" style="left:0%"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:0.68rem;color:var(--text-muted)">
+          <span>Underweight &lt;18.5</span><span>Normal 18.5–25</span><span>Overweight 25–30</span><span>Obese &gt;30</span>
+        </div>
+        <div class="tdee-grid" id="tdeeGrid"></div>
+        <button class="btn-outline-custom" style="margin-top:14px" onclick="askBMIAdvice()">
+          <i class="bi bi-chat-dots"></i> Get Personalised Advice
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Panel: Meal Planner ─────────────────────────────────────────── -->
+  <div class="panel" id="panel-meals">
+    <div class="section-heading">AI Meal Planner</div>
+    <div class="section-sub">Generate personalised meal plans with calorie breakdowns</div>
+
+    <div class="meal-form-card">
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label">Daily Calorie Target</label>
+          <input type="number" class="form-control" id="mealCalories" value="1800" min="800" max="5000" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Diet Type</label>
+          <select class="form-select" id="mealDiet">
+            <option value="balanced">Balanced</option>
+            <option value="vegetarian">Vegetarian</option>
+            <option value="vegan">Vegan</option>
+            <option value="keto">Keto</option>
+            <option value="diabetic">Diabetic-friendly</option>
+            <option value="indian" selected>Indian</option>
+            <option value="mediterranean">Mediterranean</option>
+            <option value="high-protein">High Protein</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Number of Days</label>
+          <select class="form-select" id="mealDays">
+            <option value="1" selected>1 Day</option>
+            <option value="3">3 Days</option>
+            <option value="7">7 Days (Full Week)</option>
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Member Name (optional)</label>
+          <input type="text" class="form-control" id="mealMember" placeholder="e.g. Raj, Priya…" />
+        </div>
+        <div class="col-12">
+          <button class="btn-primary-custom" id="mealPlanBtn" onclick="generateMealPlan()">
+            <i class="bi bi-magic"></i> Generate Meal Plan
+            <span class="spinner" id="mealSpinner"></span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="meal-result-card" id="mealResult">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+        <div style="font-weight:600;font-size:0.95rem"><i class="bi bi-calendar3" style="color:var(--primary)"></i> Generated Meal Plan</div>
+        <div style="display:flex;gap:8px">
+          <button class="btn-outline-custom" onclick="copyMealPlan()"><i class="bi bi-clipboard"></i> Copy</button>
+          <button class="btn-outline-custom" onclick="chatAboutMeal()"><i class="bi bi-chat-dots"></i> Discuss</button>
+        </div>
+      </div>
+      <div class="meal-plan-output" id="mealPlanOutput"></div>
+    </div>
+  </div>
+
+  <!-- ── Panel: Meal Analyzer ────────────────────────────────────────── -->
+  <div class="panel" id="panel-analyze">
+    <div class="section-heading">Meal Analyzer</div>
+    <div class="section-sub">Get instant nutritional breakdown of any meal</div>
+
+    <div class="meal-form-card">
+      <label class="form-label">Describe your meal</label>
+      <textarea class="form-control" id="analyzeMeal" rows="4"
+        placeholder="e.g. 2 rotis with dal makhani, 1 katori rice, cucumber salad, and a glass of lassi"></textarea>
+      <button class="btn-primary-custom" style="margin-top:14px" id="analyzeBtn" onclick="analyzeMeal()">
+        <i class="bi bi-search"></i> Analyze Nutrition
+        <span class="spinner" id="analyzeSpinner"></span>
+      </button>
+    </div>
+
+    <div class="meal-result-card" id="analyzeResult">
+      <div style="font-weight:600;font-size:0.95rem;margin-bottom:12px">
+        <i class="bi bi-bar-chart" style="color:var(--secondary)"></i> Nutritional Analysis
+      </div>
+      <div class="meal-plan-output" id="analyzeOutput"></div>
+    </div>
+  </div>
+
+  <!-- ── Panel: Family ──────────────────────────────────────────────── -->
+  <div class="panel" id="panel-family">
+    <div class="section-heading">Family Profiles</div>
+    <div class="section-sub">Add family members and get personalised nutrition plans for everyone</div>
+
+    <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap">
+      <button class="btn-primary-custom" onclick="showAddMemberForm()">
+        <i class="bi bi-person-plus"></i> Add Member
+      </button>
+      <button class="btn-outline-custom" id="familyPlanBtn" onclick="generateFamilyPlan()" style="display:none">
+        <i class="bi bi-magic"></i> Generate Family Plan
+        <span class="spinner" id="familySpinner"></span>
+      </button>
+    </div>
+
+    <!-- Add member form (hidden) -->
+    <div class="meal-form-card" id="addMemberForm" style="display:none">
+      <div style="font-weight:600;margin-bottom:12px">Add Family Member</div>
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label">Name</label>
+          <input type="text" class="form-control" id="memName" placeholder="e.g. Priya" />
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Age</label>
+          <input type="number" class="form-control" id="memAge" placeholder="30" />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Gender</label>
+          <select class="form-select" id="memGender">
+            <option value="female">Female</option>
+            <option value="male">Male</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Weight (kg)</label>
+          <input type="number" class="form-control" id="memWeight" placeholder="60" />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Height (cm)</label>
+          <input type="number" class="form-control" id="memHeight" placeholder="165" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Goal</label>
+          <select class="form-select" id="memGoal">
+            <option value="maintain">Maintain weight</option>
+            <option value="weight loss">Lose weight</option>
+            <option value="weight gain">Gain weight</option>
+            <option value="muscle gain">Muscle gain</option>
+            <option value="manage diabetes">Manage diabetes</option>
+            <option value="heart health">Heart health</option>
+          </select>
+        </div>
+        <div class="col-md-5">
+          <label class="form-label">Dietary Restrictions</label>
+          <input type="text" class="form-control" id="memRestrictions" placeholder="e.g. lactose intolerant, no nuts" />
+        </div>
+        <div class="col-12" style="display:flex;gap:8px">
+          <button class="btn-primary-custom" onclick="addMember()"><i class="bi bi-check-lg"></i> Add</button>
+          <button class="btn-outline-custom" onclick="hideAddMemberForm()">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="membersList"></div>
+    <div class="family-result" id="familyResult"></div>
+  </div>
+</div>
+<!-- Toast container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+<script>
+/* ── State ────────────────────────────────────────────────────────── */
+const state = {
+  conversation: [],
+  familyProfiles: [],
+  msgCount: 0,
+  planCount: 0,
+  lastBMI: null,
+  lastMealPlan: '',
+};
+
+/* ── Theme ────────────────────────────────────────────────────────── */
+function toggleTheme() {
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  document.documentElement.setAttribute('data-theme', dark ? 'light' : 'dark');
+  localStorage.setItem('theme', dark ? 'light' : 'dark');
+}
+(function initTheme() {
+  const saved = localStorage.getItem('theme') || 'light';
+  document.documentElement.setAttribute('data-theme', saved);
+  if (saved === 'dark') document.getElementById('themeToggle').checked = true;
+})();
+
+/* ── Panel navigation ─────────────────────────────────────────────── */
+const panelTitles = {
+  dashboard: 'Dashboard',
+  chat:      'AI Chat — NutriBot',
+  bmi:       'BMI & TDEE Calculator',
+  meals:     'AI Meal Planner',
+  analyze:   'Meal Analyzer',
+  family:    'Family Profiles',
+};
+function showPanel(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-link-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+  const link = document.querySelector(`[data-panel="${id}"]`);
+  if (link) link.classList.add('active');
+  document.getElementById('topbarTitle').textContent = panelTitles[id] || id;
+  closeSidebar();
+}
+document.querySelectorAll('.nav-link-item').forEach(el => {
+  el.addEventListener('click', () => showPanel(el.dataset.panel));
+});
+
+/* ── Sidebar (mobile) ─────────────────────────────────────────────── */
+function openSidebar() {
+  document.getElementById('sidebar').classList.add('open');
+  document.getElementById('sidebarOverlay').classList.add('visible');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('visible');
+}
+
+/* ── Loading bar ──────────────────────────────────────────────────── */
+function setLoading(on) {
+  document.getElementById('loadingBar').classList.toggle('loading', on);
+}
+
+/* ── Toast ────────────────────────────────────────────────────────── */
+function toast(msg, type = 'info') {
+  const c = document.getElementById('toastContainer');
+  const el = document.createElement('div');
+  el.className = 'toast-msg';
+  if (type === 'error') el.style.borderLeftColor = 'var(--danger)';
+  if (type === 'success') el.style.borderLeftColor = 'var(--success)';
+  el.textContent = msg;
+  c.appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+/* ── Stats counter ────────────────────────────────────────────────── */
+function updateStats() {
+  document.getElementById('statMsgs').textContent   = state.msgCount;
+  document.getElementById('statFamily').textContent  = state.familyProfiles.length;
+  document.getElementById('statPlans').textContent   = state.planCount;
+}
+
+/* ── Load Tips ────────────────────────────────────────────────────── */
+async function loadTips() {
+  try {
+    const r = await fetch('/api/tips');
+    const d = await r.json();
+    const container = document.getElementById('tipsList');
+    container.innerHTML = '';
+    d.tips.forEach((t, i) => {
+      const el = document.createElement('div');
+      el.className = 'tip-item';
+      el.style.animationDelay = (i * 0.08) + 's';
+      el.textContent = t;
+      container.appendChild(el);
+    });
+  } catch(e) {
+    document.getElementById('tipsList').textContent = 'Could not load tips.';
+  }
+}
+
+/* ── Chat ─────────────────────────────────────────────────────────── */
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+function handleEnter(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+function sendChip(el) {
+  document.getElementById('chatInput').value = el.textContent;
+  showPanel('chat');
+  sendMessage();
+}
+
+function appendMessage(role, content, time) {
+  const area = document.getElementById('chatArea');
+  const typingRow = document.getElementById('typingRow');
+  const row = document.createElement('div');
+  row.className = 'msg-row' + (role === 'user' ? ' user' : '');
+  const avatar = `<div class="avatar ${role}">${role === 'user' ? 'U' : '🥗'}</div>`;
+  const bubble = `<div><div class="bubble ${role}">${formatMessage(content)}</div><div class="msg-time">${time}</div></div>`;
+  row.innerHTML = role === 'user'
+    ? bubble + avatar
+    : avatar + bubble;
+  area.insertBefore(row, typingRow);
+  row.scrollIntoView({ behavior: 'smooth', block: 'end' });
+}
+
+function formatMessage(text) {
+  // Basic markdown-like formatting
+  return text
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g,'<em>$1</em>')
+    .replace(/\n/g,'<br>')
+    .replace(/•/g,'•');
+}
+
+function showTyping(on) {
+  document.getElementById('typingRow').style.display = on ? 'flex' : 'none';
+  if (on) document.getElementById('typingRow').scrollIntoView({behavior:'smooth',block:'end'});
+}
+
+async function sendMessage() {
+  const input  = document.getElementById('chatInput');
+  const sendBtn = document.getElementById('sendBtn');
+  const msg = input.value.trim();
+  if (!msg) return;
+
+  const time = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  appendMessage('user', msg, time);
+  state.conversation.push({ role: 'user', content: msg });
+  state.msgCount++;
+  updateStats();
+  input.value = ''; input.style.height = 'auto';
+  sendBtn.disabled = true;
+  showTyping(true);
+  setLoading(true);
+
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: msg,
+        conversation: state.conversation.slice(-10),
+        family_profiles: state.familyProfiles,
+      }),
+    });
+    const data = await res.json();
+    showTyping(false);
+    if (data.error) {
+      appendMessage('bot', '⚠️ Error: ' + data.error, time);
+      toast('API error: ' + data.error, 'error');
+    } else {
+      appendMessage('bot', data.reply, data.timestamp || time);
+      state.conversation.push({ role: 'assistant', content: data.reply });
+    }
+  } catch(e) {
+    showTyping(false);
+    appendMessage('bot', '⚠️ Could not connect to the server. Please check your API configuration.', time);
+    toast('Connection error', 'error');
+  } finally {
+    sendBtn.disabled = false;
+    setLoading(false);
+  }
+}
+
+function clearChat() {
+  const area = document.getElementById('chatArea');
+  const typingRow = document.getElementById('typingRow');
+  // Remove all except typingRow
+  [...area.children].forEach(c => { if (c !== typingRow) c.remove(); });
+  state.conversation = [];
+  toast('Chat cleared', 'info');
+}
+
+/* ── BMI Calculator ───────────────────────────────────────────────── */
+async function calculateBMI() {
+  const w  = parseFloat(document.getElementById('bmiWeight').value);
+  const h  = parseFloat(document.getElementById('bmiHeight').value);
+  const a  = parseInt(document.getElementById('bmiAge').value) || 30;
+  const g  = document.getElementById('bmiGender').value;
+  const ac = document.getElementById('bmiActivity').value;
+
+  if (!w || !h) { toast('Please enter weight and height', 'error'); return; }
+
+  const spinner = document.getElementById('bmiSpinner');
+  spinner.classList.add('visible');
+  setLoading(true);
+
+  try {
+    const res  = await fetch('/api/bmi', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ weight: w, height: h, age: a, gender: g, activity: ac }),
+    });
+    const data = await res.json();
+    if (data.error) { toast(data.error, 'error'); return; }
+
+    state.lastBMI = data;
+    // Show result
+    document.getElementById('bmiVal').textContent = data.bmi;
+    document.getElementById('bmiVal').style.color  = data.color;
+    document.getElementById('bmiCat').textContent  = data.category;
+    document.getElementById('bmiCat').style.color  = data.color;
+
+    // Needle position: BMI scale 15–40 → 0–100%
+    const pct = Math.min(100, Math.max(0, ((data.bmi - 15) / 25) * 100));
+    document.getElementById('bmiNeedle').style.left = pct + '%';
+
+    // TDEE grid
+    const grid = document.getElementById('tdeeGrid');
+    grid.innerHTML = `
+      <div class="tdee-item"><div class="val">${data.bmr}</div><div class="lbl">BMR (kcal/day)</div></div>
+      <div class="tdee-item"><div class="val" style="color:var(--secondary)">${data.tdee}</div><div class="lbl">TDEE Maintenance</div></div>
+      <div class="tdee-item"><div class="val" style="color:var(--success)">${data.weight_loss}</div><div class="lbl">Weight Loss (−500)</div></div>
+    `;
+
+    document.getElementById('bmiResult').classList.add('visible');
+    toast('BMI calculated!', 'success');
+  } catch(e) {
+    toast('Calculation error', 'error');
+  } finally {
+    spinner.classList.remove('visible');
+    setLoading(false);
+  }
+}
+
+function askBMIAdvice() {
+  if (!state.lastBMI) return;
+  const d = state.lastBMI;
+  const msg = `My BMI is ${d.bmi} (${d.category}). My TDEE is ${d.tdee} kcal/day. Give me personalised nutrition and lifestyle advice.`;
+  showPanel('chat');
+  document.getElementById('chatInput').value = msg;
+  sendMessage();
+}
+
+/* ── Meal Planner ─────────────────────────────────────────────────── */
+async function generateMealPlan() {
+  const btn   = document.getElementById('mealPlanBtn');
+  const spin  = document.getElementById('mealSpinner');
+  const cal   = parseInt(document.getElementById('mealCalories').value) || 1800;
+  const diet  = document.getElementById('mealDiet').value;
+  const days  = parseInt(document.getElementById('mealDays').value) || 1;
+  const member= document.getElementById('mealMember').value.trim();
+
+  btn.disabled = true;
+  spin.classList.add('visible');
+  setLoading(true);
+
+  try {
+    const res  = await fetch('/api/meal-plan', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ calories: cal, diet_type: diet, days, member_name: member }),
+    });
+    const data = await res.json();
+    if (data.error) { toast(data.error, 'error'); return; }
+
+    state.lastMealPlan = data.meal_plan;
+    state.planCount++;
+    updateStats();
+    document.getElementById('mealPlanOutput').textContent = data.meal_plan;
+    document.getElementById('mealResult').classList.add('visible');
+    document.getElementById('mealResult').scrollIntoView({ behavior: 'smooth' });
+    toast('Meal plan generated!', 'success');
+  } catch(e) {
+    toast('Error generating plan', 'error');
+  } finally {
+    btn.disabled = false;
+    spin.classList.remove('visible');
+    setLoading(false);
+  }
+}
+
+function copyMealPlan() {
+  navigator.clipboard.writeText(state.lastMealPlan).then(() => toast('Copied to clipboard!', 'success'));
+}
+function chatAboutMeal() {
+  showPanel('chat');
+  document.getElementById('chatInput').value = 'I have a meal plan — can you suggest healthier swaps or modifications?';
+  sendMessage();
+}
+
+/* ── Meal Analyzer ────────────────────────────────────────────────── */
+async function analyzeMeal() {
+  const meal = document.getElementById('analyzeMeal').value.trim();
+  if (!meal) { toast('Please describe your meal', 'error'); return; }
+
+  const btn  = document.getElementById('analyzeBtn');
+  const spin = document.getElementById('analyzeSpinner');
+  btn.disabled = true;
+  spin.classList.add('visible');
+  setLoading(true);
+
+  try {
+    const res  = await fetch('/api/analyze-meal', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ meal }),
+    });
+    const data = await res.json();
+    if (data.error) { toast(data.error, 'error'); return; }
+
+    document.getElementById('analyzeOutput').textContent = data.analysis;
+    document.getElementById('analyzeResult').classList.add('visible');
+    document.getElementById('analyzeResult').scrollIntoView({ behavior: 'smooth' });
+    toast('Analysis complete!', 'success');
+  } catch(e) {
+    toast('Analysis error', 'error');
+  } finally {
+    btn.disabled = false;
+    spin.classList.remove('visible');
+    setLoading(false);
+  }
+}
+
+/* ── Family Profiles ──────────────────────────────────────────────── */
+function showAddMemberForm() {
+  document.getElementById('addMemberForm').style.display = 'block';
+}
+function hideAddMemberForm() {
+  document.getElementById('addMemberForm').style.display = 'none';
+}
+
+function addMember() {
+  const name = document.getElementById('memName').value.trim();
+  if (!name) { toast('Name is required', 'error'); return; }
+  const member = {
+    name,
+    age:          document.getElementById('memAge').value || '?',
+    gender:       document.getElementById('memGender').value,
+    weight:       document.getElementById('memWeight').value || '?',
+    height:       document.getElementById('memHeight').value || '?',
+    goal:         document.getElementById('memGoal').value,
+    restrictions: document.getElementById('memRestrictions').value || 'none',
+  };
+  state.familyProfiles.push(member);
+  updateStats();
+  renderMembers();
+  hideAddMemberForm();
+  // clear fields
+  ['memName','memAge','memWeight','memHeight','memRestrictions'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  toast(`${name} added!`, 'success');
+}
+
+function removeMember(idx) {
+  state.familyProfiles.splice(idx, 1);
+  updateStats();
+  renderMembers();
+}
+
+function renderMembers() {
+  const list = document.getElementById('membersList');
+  const planBtn = document.getElementById('familyPlanBtn');
+  list.innerHTML = '';
+  state.familyProfiles.forEach((m, i) => {
+    const card = document.createElement('div');
+    card.className = 'family-member-card';
+    card.innerHTML = `
+      <button class="member-delete" onclick="removeMember(${i})"><i class="bi bi-x-lg"></i></button>
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--secondary));
+          display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:1.1rem">
+          ${m.name.charAt(0).toUpperCase()}
+        </div>
+        <div>
+          <div style="font-weight:600">${m.name}</div>
+          <div style="font-size:0.78rem;color:var(--text-muted)">${m.age} yrs · ${m.gender} · ${m.weight} kg · ${m.height} cm</div>
+        </div>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+        <span style="background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:3px 10px;font-size:0.74rem">
+          🎯 ${m.goal}
+        </span>
+        ${m.restrictions !== 'none' ? `<span style="background:rgba(224,123,57,0.1);border:1px solid var(--accent);border-radius:20px;padding:3px 10px;font-size:0.74rem;color:var(--accent)">⚠️ ${m.restrictions}</span>` : ''}
+      </div>
+    `;
+    list.appendChild(card);
+  });
+  planBtn.style.display = state.familyProfiles.length > 0 ? 'inline-flex' : 'none';
+}
+
+async function generateFamilyPlan() {
+  if (state.familyProfiles.length === 0) { toast('Add family members first', 'error'); return; }
+  const btn  = document.getElementById('familyPlanBtn');
+  const spin = document.getElementById('familySpinner');
+  btn.disabled = true;
+  spin.classList.add('visible');
+  setLoading(true);
+
+  try {
+    const res = await fetch('/api/family-nutrition', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ profiles: state.familyProfiles }),
+    });
+    const data = await res.json();
+    if (data.error) { toast(data.error, 'error'); return; }
+
+    const result = document.getElementById('familyResult');
+    result.textContent = data.plan;
+    result.classList.add('visible');
+    result.scrollIntoView({ behavior: 'smooth' });
+    state.planCount++;
+    updateStats();
+    toast('Family plan generated!', 'success');
+  } catch(e) {
+    toast('Error generating family plan', 'error');
+  } finally {
+    btn.disabled = false;
+    spin.classList.remove('visible');
+    setLoading(false);
+  }
+}
+
+/* ── Init ─────────────────────────────────────────────────────────── */
+loadTips();
+</script>
+</body>
+</html>
